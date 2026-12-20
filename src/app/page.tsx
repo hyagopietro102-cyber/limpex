@@ -1,228 +1,237 @@
 "use client";
 import { useRef, useState } from "react";
 import {
-  UploadCloud,
-  FileSpreadsheet,
-  CheckCircle2,
   ArrowRight,
+  FileSpreadsheet,
   Grid3X3,
-  ShieldCheck,
-  FileText,
-  X,
   LoaderCircle,
+  ShieldCheck,
+  UploadCloud,
 } from "lucide-react";
-import { parseFile } from "@/lib/parse";
-import { save } from "@/lib/storage";
 import { PageHeading } from "@/components/page-heading";
+import { CleaningWorkbench } from "@/components/cleaning-workbench";
+import { openFile, type WorkbookSource } from "@/lib/parser";
 import type { Dataset } from "@/types/dataset";
-import { useRouter } from "next/navigation";
+
 export default function Home() {
   const input = useRef<HTMLInputElement>(null);
-  const router = useRouter();
+  const [source, setSource] = useState<WorkbookSource | null>(null);
   const [dataset, setDataset] = useState<Dataset | null>(null);
+  const [sheet, setSheet] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [drag, setDrag] = useState(false);
+  function selectSheet(workbook: WorkbookSource, name: string) {
+    setSheet(name);
+    setDataset(null);
+    setError("");
+    try {
+      setDataset(workbook.readSheet(name));
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível ler esta aba.",
+      );
+    }
+  }
   async function importFile(file?: File) {
     if (!file || busy) return;
     setBusy(true);
     setError("");
     setDataset(null);
+    setSource(null);
     try {
-      setDataset(await parseFile(file));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Não foi possível importar.");
+      const workbook = await openFile(file);
+      setSource(workbook);
+      selectSheet(workbook, workbook.sheets[0] ?? "");
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Não foi possível importar.",
+      );
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
     }
   }
-  async function register() {
-    if (!dataset || busy) return;
-    setBusy(true);
+  function reset() {
+    setSource(null);
+    setDataset(null);
+    setSheet("");
     setError("");
-    try {
-      await save("analyses", {
-        id: crypto.randomUUID(),
-        filename: dataset.filename,
-        row_count: dataset.rows.length,
-        column_count: dataset.headers.length,
-        audit_summary: {},
-        stats_report: {},
-        cleaning_log: [],
-        created_at: new Date().toISOString(),
-      });
-      router.push("/analises");
-    } catch {
-      setError("Não foi possível salvar a importação.");
-    } finally {
-      setBusy(false);
-    }
   }
   return (
     <>
       <PageHeading
         title="Nova análise"
-        description="Importe uma planilha para começar a trabalhar com seus dados."
+        description={
+          dataset
+            ? "Audite os dados e prepare sua limpeza personalizada."
+            : "Importe uma planilha para começar a trabalhar com seus dados."
+        }
       />
       <div className="steps">
-        <span className="step current">
+        <span className={"step " + (!dataset ? "current" : "")}>
           <span>1</span> Importação
         </span>
         <i />
-        <span className="step">
-          <span>2</span> Revisão dos dados
+        <span className={"step " + (dataset ? "current" : "")}>
+          <span>2</span> Auditoria e limpeza
         </span>
       </div>
-      <div className="upload-layout">
-        <section className="panel import-panel">
-          <div className="section-heading">
-            <div>
-              <h2>Arquivo de origem</h2>
-              <p>Selecione uma planilha com cabeçalho na primeira linha.</p>
-            </div>
-            <FileSpreadsheet size={20} />
-          </div>
-          <div
-            className={"drop-zone " + (drag ? "dragging" : "")}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDrag(true);
-            }}
-            onDragLeave={() => setDrag(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDrag(false);
-              void importFile(e.dataTransfer.files[0]);
-            }}
-          >
-            <input
-              ref={input}
-              type="file"
-              accept=".xlsx,.xls,.csv"
-              hidden
-              onChange={(e) => void importFile(e.target.files?.[0])}
-            />
-            <span className="upload-icon">
-              {busy ? (
-                <LoaderCircle className="spin" />
-              ) : (
-                <UploadCloud size={30} />
-              )}
-            </span>
-            <h3>{busy ? "Lendo planilha…" : "Arraste seu arquivo aqui"}</h3>
-            <p>ou selecione um arquivo do seu computador</p>
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => input.current?.click()}
-            >
-              Escolher arquivo <ArrowRight size={16} />
-            </button>
-            <span className="format">XLSX · XLS · CSV</span>
-          </div>
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-          {dataset && (
-            <div className="file-result">
-              <CheckCircle2 size={20} />
-              <div>
-                <strong>{dataset.filename}</strong>
-                <small>
-                  {dataset.rows.length} linhas · {dataset.headers.length}{" "}
-                  colunas
-                </small>
-              </div>
-              <button
-                className="icon-button"
-                aria-label="Remover arquivo"
-                onClick={() => setDataset(null)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-          )}
-        </section>
-        <aside className="panel info-panel">
-          <h2>Antes de importar</h2>
-          <div className="info-row">
-            <Grid3X3 />
-            <div>
-              <strong>10 a 5.000 linhas</strong>
-              <p>
-                Inclua uma linha de cabeçalho e mantenha os dados em formato
-                tabular.
-              </p>
-            </div>
-          </div>
-          <div className="info-row">
-            <FileText />
-            <div>
-              <strong>Primeira aba</strong>
-              <p>Arquivos Excel são lidos a partir da primeira planilha.</p>
-            </div>
-          </div>
-          <div className="info-row">
-            <ShieldCheck />
-            <div>
-              <strong>Privacidade dos dados</strong>
-              <p>
-                O arquivo é processado no seu navegador. Apenas metadados são
-                salvos nesta etapa.
-              </p>
-            </div>
-          </div>
-        </aside>
-      </div>
-      <section className="panel preview">
-        <div className="section-heading">
+      {source && (
+        <div className="panel source-controls">
           <div>
-            <h2>Prévia da planilha</h2>
-            <p>
-              {dataset
-                ? "Até 8 primeiras linhas de dados."
-                : "Os dados aparecerão aqui após a importação."}
-            </p>
+            <FileSpreadsheet size={19} />
+            <strong>{source.filename}</strong>
+            {source.encoding && (
+              <small>
+                {source.encoding} · Separador:{" "}
+                {source.separator === "\t"
+                  ? "tabulação"
+                  : source.separator === ";"
+                    ? "ponto e vírgula"
+                    : source.separator === ","
+                      ? "vírgula"
+                      : source.separator}
+              </small>
+            )}
           </div>
-          {dataset && (
-            <button className="primary" onClick={register} disabled={busy}>
-              Salvar importação <ArrowRight size={16} />
-            </button>
-          )}
-        </div>
-        <div className="table-wrap">
-          {dataset ? (
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  {dataset.headers.map((h, i) => (
-                    <th key={i}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {dataset.rows.slice(0, 8).map((r, i) => (
-                  <tr key={i}>
-                    <td>{i + 1}</td>
-                    {r.map((v, j) => (
-                      <td key={j}>{v === null ? "—" : String(v)}</td>
-                    ))}
-                  </tr>
+          {source.sheets.length > 0 && (
+            <label className="inline-check">
+              Aba da planilha
+              <select
+                aria-label="Aba da planilha"
+                value={sheet}
+                onChange={(e) => selectSheet(source, e.target.value)}
+              >
+                {source.sheets.map((name) => (
+                  <option key={name}>{name}</option>
                 ))}
-              </tbody>
-            </table>
-          ) : (
+              </select>
+            </label>
+          )}
+          <button className="secondary" onClick={reset}>
+            Novo arquivo
+          </button>
+        </div>
+      )}
+      {error && (
+        <p className="error panel" role="alert">
+          {error}
+        </p>
+      )}
+      {dataset ? (
+        <CleaningWorkbench
+          key={dataset.filename + "|" + sheet}
+          dataset={dataset}
+        />
+      ) : (
+        <>
+          {!source && (
+            <div className="upload-layout">
+              <section className="panel import-panel">
+                <div className="section-heading">
+                  <div>
+                    <h2>Arquivo de origem</h2>
+                    <p>
+                      Selecione uma planilha com cabeçalho na primeira linha.
+                    </p>
+                  </div>
+                  <FileSpreadsheet size={20} />
+                </div>
+                <div
+                  className={"drop-zone " + (drag ? "dragging" : "")}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDrag(true);
+                  }}
+                  onDragLeave={() => setDrag(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDrag(false);
+                    void importFile(e.dataTransfer.files[0]);
+                  }}
+                >
+                  <input
+                    ref={input}
+                    type="file"
+                    accept=".xlsx,.xls,.csv"
+                    hidden
+                    onChange={(e) => void importFile(e.target.files?.[0])}
+                  />
+                  <span className="upload-icon">
+                    {busy ? (
+                      <LoaderCircle className="spin" />
+                    ) : (
+                      <UploadCloud size={30} />
+                    )}
+                  </span>
+                  <h3>
+                    {busy ? "Lendo planilha…" : "Arraste seu arquivo aqui"}
+                  </h3>
+                  <p>ou selecione um arquivo do seu computador</p>
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => input.current?.click()}
+                  >
+                    Escolher arquivo <ArrowRight size={16} />
+                  </button>
+                  <span className="format">XLSX · XLS · CSV</span>
+                </div>
+              </section>
+              <aside className="panel info-panel">
+                <h2>Antes de importar</h2>
+                <div className="info-row">
+                  <Grid3X3 />
+                  <div>
+                    <strong>10 a 5.000 linhas</strong>
+                    <p>Inclua uma linha de cabeçalho e dados tabulares.</p>
+                  </div>
+                </div>
+                <div className="info-row">
+                  <FileSpreadsheet />
+                  <div>
+                    <strong>Abas e separadores</strong>
+                    <p>
+                      Escolha a aba do Excel. O separador e a codificação do CSV
+                      são detectados automaticamente.
+                    </p>
+                  </div>
+                </div>
+                <div className="info-row">
+                  <ShieldCheck />
+                  <div>
+                    <strong>Privacidade dos dados</strong>
+                    <p>
+                      A planilha e a limpeza são processadas no navegador.
+                      Apenas auditoria, registros de limpeza e templates são
+                      salvos.
+                    </p>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          )}
+          <section className="panel preview">
+            <div className="section-heading">
+              <div>
+                <h2>Prévia da planilha</h2>
+                <p>
+                  {source
+                    ? "Selecione uma aba válida para continuar."
+                    : "Os dados aparecerão aqui após a importação."}
+                </p>
+              </div>
+            </div>
             <div className="grid-empty">
               <Grid3X3 size={24} />
               <span>Nenhuma planilha importada</span>
             </div>
-          )}
-        </div>
-      </section>
+          </section>
+        </>
+      )}
     </>
   );
 }

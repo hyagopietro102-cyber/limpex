@@ -5,6 +5,19 @@ import { History, Plus, Search, Trash2, FileSpreadsheet } from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
 import { list, remove } from "@/lib/storage";
 import type { Analysis } from "@/types/dataset";
+
+function analysisStatus(analysis: Analysis): string {
+  const summary = analysis.audit_summary;
+  if (
+    summary &&
+    typeof summary === "object" &&
+    !Array.isArray(summary) &&
+    summary.initial
+  ) {
+    return summary.cleaned ? "Limpo" : "Auditado";
+  }
+  return "Importado";
+}
 export default function Analises() {
   const [rows, setRows] = useState<Analysis[]>([]);
   const [loading, setLoading] = useState(true);
@@ -89,7 +102,7 @@ export default function Analises() {
                       {new Date(r.created_at).toLocaleDateString("pt-BR")}
                     </td>
                     <td>
-                      <span className="status-tag">Importado</span>
+                      <span className="status-tag">{analysisStatus(r)}</span>
                     </td>
                     <td>
                       <button

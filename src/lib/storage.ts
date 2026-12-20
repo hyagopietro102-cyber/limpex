@@ -6,7 +6,7 @@ const storageKey = (table: keyof Collections) => "limpex.v1." + table;
 function read<K extends keyof Collections>(table: K): Collections[K][] {
   try {
     return JSON.parse(
-      localStorage.getItem(storageKey(table)) ?? memory.get(table) ?? "[]",
+      memory.get(table) ?? localStorage.getItem(storageKey(table)) ?? "[]",
     );
   } catch {
     return JSON.parse(memory.get(table) ?? "[]");
@@ -14,10 +14,12 @@ function read<K extends keyof Collections>(table: K): Collections[K][] {
 }
 function write<K extends keyof Collections>(table: K, rows: Collections[K][]) {
   const value = JSON.stringify(rows);
-  memory.set(table, value);
   try {
     localStorage.setItem(storageKey(table), value);
-  } catch {}
+    memory.delete(table);
+  } catch {
+    memory.set(table, value);
+  }
 }
 async function hasSession() {
   return !!(await supabase?.auth.getSession())?.data.session;
