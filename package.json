@@ -1,0 +1,49 @@
+{
+  "name": "limpex",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyagopietro102-cyber/limpex.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/hyagopietro102-cyber/limpex/issues"
+  },
+  "homepage": "https://github.com/hyagopietro102-cyber/limpex#readme",
+  "private": true,
+  "dependencies": {
+    "@radix-ui/react-radio-group": "^1.5.6",
+    "@supabase/supabase-js": "^2.120.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@tanstack/react-table": "^9.3.1",
+    "echarts": "^6.1.0",
+    "lucide-react": "^1.94.0",
+    "next": "^16.5.3",
+    "next-themes": "^0.4.6",
+    "papaparse": "^5.7.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/papaparse": "^5.5.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2"
+  }
+}

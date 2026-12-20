@@ -1,0 +1,127 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { History, Plus, Search, Trash2, FileSpreadsheet } from "lucide-react";
+import { PageHeading } from "@/components/page-heading";
+import { list, remove } from "@/lib/storage";
+import type { Analysis } from "@/types/dataset";
+export default function Analises() {
+  const [rows, setRows] = useState<Analysis[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    list("analyses")
+      .then(setRows)
+      .catch(() => setError("Não foi possível carregar o histórico."))
+      .finally(() => setLoading(false));
+  }, []);
+  const filtered = rows.filter((r) =>
+    r.filename.toLowerCase().includes(query.toLowerCase()),
+  );
+  async function erase(id: string) {
+    if (!confirm("Excluir esta importação?")) return;
+    try {
+      await remove("analyses", id);
+      setRows((r) => r.filter((x) => x.id !== id));
+    } catch {
+      setError("Falha ao excluir.");
+    }
+  }
+  return (
+    <>
+      <PageHeading
+        title="Histórico de análises"
+        description="Acompanhe as planilhas que você importou."
+        action={
+          <Link className="primary" href="/">
+            <Plus size={17} /> Nova análise
+          </Link>
+        }
+      />
+      <section className="panel">
+        <div className="section-heading">
+          <div>
+            <h2>Importações</h2>
+            <p>{rows.length} registros</p>
+          </div>
+          <label className="search">
+            <Search size={16} />
+            <input
+              placeholder="Buscar arquivo"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+        </div>
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
+        {loading ? (
+          <p className="empty">Carregando…</p>
+        ) : filtered.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Arquivo</th>
+                  <th>Linhas</th>
+                  <th>Colunas</th>
+                  <th>Data</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((r) => (
+                  <tr key={r.id}>
+                    <td>
+                      <span className="file-name">
+                        <FileSpreadsheet size={16} />
+                        {r.filename}
+                      </span>
+                    </td>
+                    <td>{r.row_count}</td>
+                    <td>{r.column_count}</td>
+                    <td>
+                      {new Date(r.created_at).toLocaleDateString("pt-BR")}
+                    </td>
+                    <td>
+                      <span className="status-tag">Importado</span>
+                    </td>
+                    <td>
+                      <button
+                        aria-label={"Excluir " + r.filename}
+                        className="icon-button"
+                        onClick={() => void erase(r.id)}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="empty">
+            <History size={30} />
+            <h3>{query ? "Nenhum resultado" : "Seu histórico começa aqui"}</h3>
+            <p>
+              {query
+                ? "Tente outro termo de busca."
+                : "Importe sua primeira planilha para criar um registro."}
+            </p>
+            {!query && (
+              <Link href="/" className="secondary">
+                Importar planilha
+              </Link>
+            )}
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
