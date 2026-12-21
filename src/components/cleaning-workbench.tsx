@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { auditRows } from "@/lib/audit";
+import { generateStatsReport } from "@/lib/stats";
 import {
   cleanRows,
   inferRules,
@@ -300,7 +301,7 @@ export function CleaningWorkbench({ dataset }: { dataset: Dataset }) {
         row_count: rawRows.length,
         column_count: headers.length,
         audit_summary: summary,
-        stats_report: {},
+        stats_report: generateStatsReport(headers, rawRows, applied),
         cleaning_log: applied?.cleaningLog ?? [],
         created_at: new Date().toISOString(),
       });
