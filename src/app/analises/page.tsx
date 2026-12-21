@@ -1,12 +1,18 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { History, Plus, Search, Trash2, FileSpreadsheet } from "lucide-react";
+import {
+  History,
+  Plus,
+  Search,
+  Trash2,
+  FileSpreadsheet,
+  ArrowUpRight,
+} from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
-import { list, remove } from "@/lib/storage";
-import type { Analysis } from "@/types/dataset";
+import { listAnalyses, remove, type AnalysisListItem } from "@/lib/storage";
 
-function analysisStatus(analysis: Analysis): string {
+function analysisStatus(analysis: AnalysisListItem): string {
   const summary = analysis.audit_summary;
   if (
     summary &&
@@ -19,16 +25,19 @@ function analysisStatus(analysis: Analysis): string {
   return "Importado";
 }
 export default function Analises() {
-  const [rows, setRows] = useState<Analysis[]>([]);
+  const [rows, setRows] = useState<AnalysisListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    list("analyses")
+    setLoading(true);
+    setError("");
+    listAnalyses()
       .then(setRows)
       .catch(() => setError("Não foi possível carregar o histórico."))
       .finally(() => setLoading(false));
-  }, []);
+  }, [attempt]);
   const filtered = rows.filter((r) =>
     r.filename.toLowerCase().includes(query.toLowerCase()),
   );
@@ -70,6 +79,12 @@ export default function Analises() {
         {error && (
           <p role="alert" className="error">
             {error}
+            <button
+              className="secondary"
+              onClick={() => setAttempt((n) => n + 1)}
+            >
+              Tentar novamente
+            </button>
           </p>
         )}
         {loading ? (
@@ -105,20 +120,29 @@ export default function Analises() {
                       <span className="status-tag">{analysisStatus(r)}</span>
                     </td>
                     <td>
-                      <button
-                        aria-label={"Excluir " + r.filename}
-                        className="icon-button"
-                        onClick={() => void erase(r.id)}
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                      <div className="history-actions">
+                        <Link
+                          className="secondary"
+                          href={"/analises/" + r.id}
+                          aria-label={"Abrir " + r.filename}
+                        >
+                          Abrir <ArrowUpRight size={14} />
+                        </Link>
+                        <button
+                          aria-label={"Excluir " + r.filename}
+                          className="icon-button"
+                          onClick={() => void erase(r.id)}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        ) : (
+        ) : error ? null : (
           <div className="empty">
             <History size={30} />
             <h3>{query ? "Nenhum resultado" : "Seu histórico começa aqui"}</h3>

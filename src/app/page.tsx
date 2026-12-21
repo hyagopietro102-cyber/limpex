@@ -205,9 +205,9 @@ export default function Home() {
                   <div>
                     <strong>Privacidade dos dados</strong>
                     <p>
-                      A planilha e a limpeza são processadas no navegador.
-                      Apenas auditoria, registros de limpeza e templates são
-                      salvos.
+                      A planilha e a limpeza são processadas no navegador. Ao
+                      salvar, os dados resultantes e a auditoria ficam no
+                      armazenamento escolhido para reabrir e exportar.
                     </p>
                   </div>
                 </div>

@@ -72,6 +72,7 @@ export type Analysis = {
   audit_summary: Json;
   stats_report: Json;
   cleaning_log: Json;
+  cleaned_data: Json | null;
   created_at: string;
 };
 export type CleaningTemplate = {

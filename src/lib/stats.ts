@@ -45,6 +45,8 @@ export type NumericStats = {
   p90: NullableNumber;
   iqr: NullableNumber;
   skewness: NullableNumber;
+  whiskerLow?: NullableNumber;
+  whiskerHigh?: NullableNumber;
   outliers: {
     lowerBound: NullableNumber;
     upperBound: NullableNumber;
@@ -301,6 +303,11 @@ export function describeNumeric(
       (lowerBound !== null && value < lowerBound) ||
       (upperBound !== null && value > upperBound),
   );
+  const inliers = sorted.filter(
+    (value) =>
+      (lowerBound === null || value >= lowerBound) &&
+      (upperBound === null || value <= upperBound),
+  );
   return {
     column,
     count,
@@ -318,6 +325,8 @@ export function describeNumeric(
     q3,
     p90: percentile(sorted, 0.9),
     iqr,
+    whiskerLow: inliers[0] ?? null,
+    whiskerHigh: inliers[inliers.length - 1] ?? null,
     outliers: {
       lowerBound,
       upperBound,

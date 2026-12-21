@@ -81,6 +81,7 @@ export function CleaningWorkbench({ dataset }: { dataset: Dataset }) {
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
   const [analysisId] = useState(() => crypto.randomUUID());
+  const [savedAnalysis, setSavedAnalysis] = useState(false);
   const allRules = useMemo(
     () => uniqueRules([...rules, ...exampleRules]),
     [rules, exampleRules],
@@ -258,6 +259,7 @@ export function CleaningWorkbench({ dataset }: { dataset: Dataset }) {
       const { error } = await supabase.auth.signInAnonymously();
       if (error) throw error;
       setStorageMode("Supabase");
+      setSavedAnalysis(false);
       setTemplates(await list("cleaning_templates"));
       setTemplateId("");
       setFeedback(
@@ -273,12 +275,14 @@ export function CleaningWorkbench({ dataset }: { dataset: Dataset }) {
     if (evaluation.error || !allRules.length || unavailableColumns.length)
       return;
     setApplied(result);
+    setSavedAnalysis(false);
     setAppliedSignature(signature);
     setMode("cleaned");
     setFeedback("Limpeza aplicada. Você pode reverter a qualquer momento.");
   }
   function revert() {
     setApplied(null);
+    setSavedAnalysis(false);
     setAppliedSignature("");
     setMode("raw");
     setFeedback(
@@ -303,8 +307,10 @@ export function CleaningWorkbench({ dataset }: { dataset: Dataset }) {
         audit_summary: summary,
         stats_report: generateStatsReport(headers, rawRows, applied),
         cleaning_log: applied?.cleaningLog ?? [],
+        cleaned_data: { headers, rows: applied?.cleanedRows ?? rawRows },
         created_at: new Date().toISOString(),
       });
+      setSavedAnalysis(true);
       setFeedback("Análise salva em " + storageMode + ".");
     } catch (error) {
       setError(message(error));
@@ -746,6 +752,11 @@ export function CleaningWorkbench({ dataset }: { dataset: Dataset }) {
         >
           <Save size={16} /> Salvar análise
         </button>
+        {savedAnalysis && (
+          <Link href={"/analises/" + analysisId} className="primary">
+            Abrir dashboard <ArrowRight size={16} />
+          </Link>
+        )}
         <Link href="/analises" className="secondary">
           Ver histórico
         </Link>

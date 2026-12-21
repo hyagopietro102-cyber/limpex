@@ -16,6 +16,16 @@ create table public.analyses (
   audit_summary jsonb not null default '{}'::jsonb,
   stats_report jsonb not null default '{}'::jsonb,
   cleaning_log jsonb not null default '[]'::jsonb,
+  cleaned_data jsonb,
+  constraint analyses_cleaned_data_shape check (
+    cleaned_data is null or
+    case when jsonb_typeof(cleaned_data) = 'object'
+      and jsonb_typeof(cleaned_data->'headers') = 'array'
+      and jsonb_typeof(cleaned_data->'rows') = 'array'
+    then jsonb_array_length(cleaned_data->'headers') = column_count
+      and jsonb_array_length(cleaned_data->'rows') <= row_count
+    else false end
+  ),
   created_at timestamptz not null default now()
 );
 alter table public.cleaning_templates enable row level security;

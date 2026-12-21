@@ -1,6 +1,15 @@
 import { supabase } from "./supabase";
 import type { Analysis, CleaningTemplate } from "@/types/dataset";
 type Collections = { analyses: Analysis; cleaning_templates: CleaningTemplate };
+export type AnalysisListItem = Pick<
+  Analysis,
+  | "id"
+  | "filename"
+  | "row_count"
+  | "column_count"
+  | "created_at"
+  | "audit_summary"
+>;
 const memory = new Map<string, string>();
 const storageKey = (table: keyof Collections) => "limpex.v1." + table;
 function read<K extends keyof Collections>(table: K): Collections[K][] {
@@ -23,6 +32,38 @@ function write<K extends keyof Collections>(table: K, rows: Collections[K][]) {
 }
 async function hasSession() {
   return !!(await supabase?.auth.getSession())?.data.session;
+}
+export async function listAnalyses(): Promise<AnalysisListItem[]> {
+  if (supabase && (await hasSession())) {
+    const result = await supabase
+      .from("analyses")
+      .select("id,filename,row_count,column_count,created_at,audit_summary")
+      .order("created_at", { ascending: false });
+    if (result.error) throw result.error;
+    return result.data ?? [];
+  }
+  return read("analyses").map(
+    ({ id, filename, row_count, column_count, created_at, audit_summary }) => ({
+      id,
+      filename,
+      row_count,
+      column_count,
+      created_at,
+      audit_summary,
+    }),
+  );
+}
+export async function getAnalysis(id: string): Promise<Analysis | null> {
+  if (supabase && (await hasSession())) {
+    const result = await supabase
+      .from("analyses")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    if (result.error) throw result.error;
+    return result.data;
+  }
+  return read("analyses").find((item) => item.id === id) ?? null;
 }
 export async function list<K extends keyof Collections>(
   table: K,

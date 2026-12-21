@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Layers3, Plus, Trash2 } from "lucide-react";
+import { Layers3, Plus, Trash2, Search } from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
 import { list, save, remove } from "@/lib/storage";
 import type { CleaningTemplate } from "@/types/dataset";
@@ -12,12 +12,21 @@ export default function Templates() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const filtered = rows.filter((row) =>
+    (row.name + " " + row.description)
+      .toLocaleLowerCase("pt-BR")
+      .includes(query.toLocaleLowerCase("pt-BR")),
+  );
   useEffect(() => {
+    setLoading(true);
+    setError("");
     list("cleaning_templates")
       .then(setRows)
       .catch(() => setError("Não foi possível carregar os templates."))
       .finally(() => setLoading(false));
-  }, []);
+  }, [attempt]);
   function open(row?: CleaningTemplate) {
     setEditing(
       row ?? {
@@ -74,6 +83,12 @@ export default function Templates() {
       {error && (
         <p role="alert" className="error">
           {error}
+          <button
+            className="secondary"
+            onClick={() => setAttempt((n) => n + 1)}
+          >
+            Tentar novamente
+          </button>
         </p>
       )}
       {editing && (
@@ -115,17 +130,34 @@ export default function Templates() {
             <h2>Biblioteca de templates</h2>
             <p>{rows.length} templates</p>
           </div>
+          <label className="search">
+            <Search size={16} />
+            <input
+              aria-label="Buscar template"
+              placeholder="Buscar template"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
         </div>
         {loading ? (
           <p className="empty">Carregando…</p>
-        ) : rows.length ? (
+        ) : filtered.length ? (
           <div className="template-list">
-            {rows.map((row) => (
+            {filtered.map((row) => (
               <div className="template-row" key={row.id}>
                 <Layers3 size={20} />
                 <div>
                   <h3>{row.name}</h3>
                   <p>{row.description || "Sem descrição"}</p>
+                  <small className="template-count">
+                    {Array.isArray(row.rules_json) ? row.rules_json.length : 0}{" "}
+                    regras ·{" "}
+                    {Array.isArray(row.examples_json)
+                      ? row.examples_json.length
+                      : 0}{" "}
+                    exemplos
+                  </small>
                 </div>
                 <button className="secondary" onClick={() => open(row)}>
                   Editar
@@ -140,14 +172,20 @@ export default function Templates() {
               </div>
             ))}
           </div>
-        ) : (
+        ) : error ? null : (
           <div className="empty">
             <Layers3 size={30} />
-            <h3>Nenhum template criado</h3>
-            <p>Crie uma estrutura para reutilizar em suas análises.</p>
-            <button className="secondary" onClick={() => open()}>
-              Criar template
-            </button>
+            <h3>{query ? "Nenhum resultado" : "Nenhum template criado"}</h3>
+            <p>
+              {query
+                ? "Tente outro termo de busca."
+                : "Crie uma estrutura para reutilizar em suas análises."}
+            </p>
+            {!query && (
+              <button className="secondary" onClick={() => open()}>
+                Criar template
+              </button>
+            )}
           </div>
         )}
       </section>

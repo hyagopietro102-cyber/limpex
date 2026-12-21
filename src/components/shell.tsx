@@ -21,6 +21,11 @@ const links = [
 ];
 function Frame({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const current = links.find(
+    (link) =>
+      link.href === path ||
+      (link.href !== "/" && path.startsWith(link.href + "/")),
+  );
   const { setTheme } = useTheme();
   return (
     <div className="workspace">
@@ -38,9 +43,9 @@ function Frame({ children }: { children: React.ReactNode }) {
           {links.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
-              className={"nav-link " + (path === href ? "active" : "")}
+              className={"nav-link " + (current?.href === href ? "active" : "")}
               href={href}
-              aria-current={path === href ? "page" : undefined}
+              aria-current={current?.href === href ? "page" : undefined}
             >
               <Icon size={18} />
               <span>{label}</span>
@@ -61,7 +66,9 @@ function Frame({ children }: { children: React.ReactNode }) {
             <PanelTop size={16} />
             <span>Workspace</span>
             <span className="slash">/</span>
-            <strong>{links.find((x) => x.href === path)?.label}</strong>
+            <strong>
+              {path.startsWith("/analises/") ? "Dashboard" : current?.label}
+            </strong>
           </div>
           <div className="theme-mini">
             <button
